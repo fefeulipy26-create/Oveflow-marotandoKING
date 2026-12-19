@@ -23,6 +23,9 @@ jobs:
         run: |
           unzip -o OverflowAnimationsV2-2.2.5-POJAV-PATCH.zip -d project
 
+      - name: Overlay Pojav native GUI fixes
+        run: |
+          cp -r src/main/java/. project/OverflowAnimationsV2-2.2.5/src/main/java/
       - name: Export full source for repair
         run: |
           cd project
