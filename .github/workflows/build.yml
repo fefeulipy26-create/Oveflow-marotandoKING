@@ -23,6 +23,17 @@ jobs:
         run: |
           unzip -o OverflowAnimationsV2-2.2.5-POJAV-PATCH.zip -d project
 
+      - name: Export full source for repair
+        run: |
+          cd project
+          zip -qr ../overflow-full-source.zip OverflowAnimationsV2-2.2.5
+          cd ..
+      - name: Upload full source
+        uses: actions/upload-artifact@v4
+        with:
+          name: OverflowAnimations-Full-Source
+          path: overflow-full-source.zip
+
       - name: Build mod
         run: |
           cd project/OverflowAnimationsV2-2.2.5
