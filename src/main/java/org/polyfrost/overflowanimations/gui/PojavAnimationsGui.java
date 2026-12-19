@@ -1,16 +1,12 @@
 package org.polyfrost.overflowanimations.gui;
 
-import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import org.polyfrost.overflowanimations.config.OldAnimationsSettings;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
-/** Lightweight Minecraft-native settings screen for Android/Pojav. */
+/** Opaque, Minecraft-native settings screen for Android/Pojav. */
 public class PojavAnimationsGui extends GuiScreen {
-    private final List<GuiButton> optionButtons = new ArrayList<GuiButton>();
     private static final String[] NAMES = {
         "Enable OverflowAnimations", "2D Dropped Items", "1.7 Item Sprite Colors",
         "Remove Glint From Sprites", "Rotation Fix", "Smooth Sneaking",
@@ -22,24 +18,17 @@ public class PojavAnimationsGui extends GuiScreen {
         "Old Pickup Position", "No Hurt Camera"
     };
 
+    private int left;
+    private int right;
+    private int top;
+    private int rowHeight;
+
     @Override
     public void initGui() {
-        buttonList.clear();
-        optionButtons.clear();
-        int top = 34;
-        int rowHeight = 22;
-        int columns = 2;
-        int columnWidth = Math.max(150, (width - 30) / columns);
-        for (int i = 0; i < NAMES.length; i++) {
-            int col = i % columns;
-            int row = i / columns;
-            GuiButton button = new GuiButton(i, 10 + col * (columnWidth + 8),
-                    top + row * rowHeight, columnWidth, 20, label(i));
-            buttonList.add(button);
-            optionButtons.add(button);
-        }
-        int rows = (NAMES.length + 1) / 2;
-        buttonList.add(new GuiButton(1000, width / 2 - 75, top + rows * rowHeight + 5, 150, 20, "Fechar"));
+        left = 8;
+        right = Math.max(left + 1, width - 8);
+        top = 42;
+        rowHeight = Math.max(13, Math.min(20, (height - 72) / 12));
     }
 
     private boolean value(int id) {
@@ -71,18 +60,8 @@ public class PojavAnimationsGui extends GuiScreen {
         }
     }
 
-    private String label(int id) {
-        return NAMES[id] + ": " + (value(id) ? "ON" : "OFF");
-    }
-
-    @Override
-    protected void actionPerformed(GuiButton button) throws IOException {
-        if (!button.enabled) return;
-        if (button.id == 1000) {
-            mc.displayGuiScreen(null);
-            return;
-        }
-        switch (button.id) {
+    private void toggle(int id) {
+        switch (id) {
             case 0: OldAnimationsSettings.INSTANCE.enabled = !OldAnimationsSettings.INSTANCE.enabled; break;
             case 1: OldAnimationsSettings.itemSprites = !OldAnimationsSettings.itemSprites; break;
             case 2: OldAnimationsSettings.itemSpritesColor = !OldAnimationsSettings.itemSpritesColor; break;
@@ -108,15 +87,62 @@ public class PojavAnimationsGui extends GuiScreen {
             case 22: OldAnimationsSettings.noHurtCam = !OldAnimationsSettings.noHurtCam; break;
         }
         OldAnimationsSettings.INSTANCE.save();
-        button.displayString = label(button.id);
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        drawDefaultBackground();
-        drawCenteredString(fontRendererObj, "OverflowAnimations | Pojav Settings", width / 2, 12, 0xFFFFFF);
-        drawCenteredString(fontRendererObj, "Right Shift abre esta tela. Alteracoes sao salvas automaticamente.", width / 2, 23, 0xAAAAAA);
+        // Avoid textured GuiButton/NanoVG paths: draw the complete UI with vanilla solid rectangles.
+        drawRect(0, 0, width, height, 0xF0101010);
+        drawRect(0, 0, width, 34, 0xFF202A38);
+        drawCenteredString(fontRendererObj, "OverflowAnimations | Pojav", width / 2, 8, 0xFFFFFFFF);
+        drawCenteredString(fontRendererObj, "Toque em uma opcao para alternar", width / 2, 21, 0xFFCCCCCC);
+
+        int gap = 6;
+        int colWidth = (width - 2 * left - gap) / 2;
+        for (int i = 0; i < NAMES.length; i++) {
+            int col = i % 2;
+            int row = i / 2;
+            int x1 = left + col * (colWidth + gap);
+            int y1 = top + row * rowHeight;
+            int x2 = x1 + colWidth;
+            int y2 = y1 + rowHeight - 2;
+            boolean on = value(i);
+            int bg = on ? 0xFF24583B : 0xFF383838;
+            drawRect(x1, y1, x2, y2, bg);
+            drawRect(x1, y1, x1 + 2, y2, on ? 0xFF55DD88 : 0xFF777777);
+            String label = fontRendererObj.trimStringToWidth(NAMES[i] + (on ? " [ON]" : " [OFF]"), colWidth - 10);
+            int textY = y1 + Math.max(1, (rowHeight - 8) / 2);
+            fontRendererObj.drawString(label, x1 + 6, textY, 0xFFFFFFFF);
+        }
+
+        int closeTop = Math.min(height - 22, top + 12 * rowHeight + 3);
+        drawRect(width / 2 - 48, closeTop, width / 2 + 48, closeTop + 17, 0xFF633333);
+        drawCenteredString(fontRendererObj, "FECHAR", width / 2, closeTop + 5, 0xFFFFFFFF);
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    @Override
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        if (mouseButton == 0) {
+            int gap = 6;
+            int colWidth = (width - 2 * left - gap) / 2;
+            for (int i = 0; i < NAMES.length; i++) {
+                int col = i % 2;
+                int row = i / 2;
+                int x1 = left + col * (colWidth + gap);
+                int y1 = top + row * rowHeight;
+                if (mouseX >= x1 && mouseX <= x1 + colWidth && mouseY >= y1 && mouseY < y1 + rowHeight - 2) {
+                    toggle(i);
+                    return;
+                }
+            }
+            int closeTop = Math.min(height - 22, top + 12 * rowHeight + 3);
+            if (mouseX >= width / 2 - 48 && mouseX <= width / 2 + 48 && mouseY >= closeTop && mouseY <= closeTop + 17) {
+                mc.displayGuiScreen(null);
+                return;
+            }
+        }
+        super.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
     @Override
