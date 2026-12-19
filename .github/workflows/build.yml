@@ -1,0 +1,36 @@
+
+name: Build Overflow Pojav
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract patched source
+        run: |
+          unzip -o OverflowAnimationsV2-2.2.5-POJAV-PATCH.zip -d project
+
+      - name: Build mod
+        run: |
+          cd project/OverflowAnimationsV2-2.2.5
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: OverflowAnimations-Pojav
+          path: project/OverflowAnimationsV2-2.2.5/**/build/libs/*.jar
