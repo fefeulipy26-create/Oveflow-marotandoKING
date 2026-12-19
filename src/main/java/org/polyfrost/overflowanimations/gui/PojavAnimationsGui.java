@@ -92,7 +92,7 @@ public class PojavAnimationsGui extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         // Avoid textured GuiButton/NanoVG paths: draw the complete UI with vanilla solid rectangles.
-        drawRect(0, 0, width, height, 0xF0101010);
+        drawRect(0, 0, width, height, 0xFF101010);
         drawRect(0, 0, width, 34, 0xFF202A38);
         drawCenteredString(fontRendererObj, "OverflowAnimations | Pojav", width / 2, 8, 0xFFFFFFFF);
         drawCenteredString(fontRendererObj, "Toque em uma opcao para alternar", width / 2, 21, 0xFFCCCCCC);
