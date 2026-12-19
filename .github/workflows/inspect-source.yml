@@ -1,0 +1,37 @@
+name: Inspect Overflow source for Pojav
+
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect-source.yml"
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract both source archives
+        run: |
+          mkdir -p inspect/original inspect/patched
+          unzip -q OverflowAnimationsV2-2.2.5.zip -d inspect/original
+          unzip -q OverflowAnimationsV2-2.2.5-POJAV-PATCH.zip -d inspect/patched
+      - name: Report project structure and GUI renderer references
+        run: |
+          {
+            echo "=== ORIGINAL FILES ==="
+            find inspect/original -maxdepth 5 -type f | sort
+            echo "=== PATCHED FILES ==="
+            find inspect/patched -maxdepth 5 -type f | sort
+            echo "=== JAVA SOURCES ==="
+            find inspect/patched -type f -name '*.java' -print -exec sh -c 'echo "--- $1"; sed -n "1,260p" "$1"' _ {} \;
+            echo "=== RENDERER REFERENCES ==="
+            grep -RniE 'NanoVG|OneUIScreen|OneConfig|GuiScreen|GuiButton|RightShift|KEY_RSHIFT|Keyboard.KEY_RSHIFT' inspect/patched --include='*.java' || true
+            echo "=== BUILD CONFIG ==="
+            find inspect/patched -maxdepth 4 \( -name 'build.gradle' -o -name 'gradle.properties' -o -name 'settings.gradle' \) -type f -print -exec cat {} \;
+          } > source-report.txt
+          cat source-report.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Overflow-source-report
+          path: source-report.txt
